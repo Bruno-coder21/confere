@@ -17,7 +17,11 @@ const publicaveis = execFileSync("git", ["ls-files", "--cached", "--others", "--
 
 // Dados públicos de terceiros que não são pessoais: lista de bancos do BC e lockfile.
 const SEM_VARREDURA = new Set(["core/src/bancos.json", "package-lock.json"]);
-const textos = publicaveis.filter((f) => !SEM_VARREDURA.has(f) && /\.(ts|tsx|js|json|md|txt|yml|yaml|sh|html|css|toml)$|^[^.]*$|^\.[a-z]+$/.test(f));
+// Texto: extensões conhecidas, arquivos sem extensão (LICENSE, .claude/verify-mode) e
+// arquivos de ponto (.gitignore), em qualquer pasta.
+const textos = publicaveis.filter(
+  (f) => !SEM_VARREDURA.has(f) && /\.(ts|tsx|js|mjs|cjs|json|jsonc|md|txt|yml|yaml|sh|html|css|toml)$|(^|\/)[^./]+$|(^|\/)\.[a-z]+$/.test(f),
+);
 
 /** CNPJs reais permitidos: só os de órgão público tirados de manual oficial. */
 const CNPJS_PERMITIDOS = new Set(["00038166000105"]); // Banco Central, exemplo do manual do Pix
