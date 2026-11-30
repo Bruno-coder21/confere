@@ -57,6 +57,7 @@
   --cor-tinta-suave: #4a5a6b;
   --cor-linha: #e1e6ec;
   --cor-linha-forte: #b9c3ce;
+  --cor-borda-campo: #7a8896; /* contorno de campo e botão secundário: 3:1 ou mais */
   --cor-acao: #0b1f33;
   --cor-acao-texto: #ffffff;
   --cor-foco: #1d5fd1;
@@ -86,6 +87,7 @@
     --cor-tinta-suave: #a3b2c1;
     --cor-linha: #24313d;
     --cor-linha-forte: #3d4d5c;
+    --cor-borda-campo: #6e8396;
     --cor-acao: #e7edf3;
     --cor-acao-texto: #0b1f33;
     --cor-foco: #7fb0ff;
@@ -106,6 +108,7 @@
   --cor-tinta-suave: #a3b2c1;
   --cor-linha: #24313d;
   --cor-linha-forte: #3d4d5c;
+  --cor-borda-campo: #6e8396;
   --cor-acao: #e7edf3;
   --cor-acao-texto: #0b1f33;
   --cor-foco: #7fb0ff;
