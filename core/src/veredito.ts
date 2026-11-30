@@ -310,6 +310,8 @@ function decidirPix(entrada: EntradaVeredito, texto: string): Resultado {
       cnpjInformado: cnpjInformado?.valido ? cnpjInformado : undefined,
       valorLido: valor,
       cnpjDoCodigo: cnpjRecebedor,
+      valorInformado: entrada.informado?.valorCentavos,
+      nomesDoTitular: consulta ? [razaoSocialSemCpf(consulta.razaoSocial), consulta.nomeFantasia].filter((n): n is string => Boolean(n)) : undefined,
     });
     const paraConsultar = [...new Set([...cnpjsParaConsultar, ...d.cnpjsParaConsultar])];
     if (d.veredito === "nao_confere") {
@@ -437,6 +439,10 @@ function decidirTela(o: {
   valorLido?: number;
   /** Chave CNPJ do Pix, se houver. */
   cnpjDoCodigo?: string;
+  /** Valor que a pessoa informou, quando comparável com a tela. */
+  valorInformado?: number;
+  /** Nomes do titular já conhecidos por documento (consulta da chave CNPJ do Pix). */
+  nomesDoTitular?: string[];
 }): DecisaoTela {
   const { quem, tela, ev } = o;
   const descrever = (nome?: string, doc?: string): string => [nome?.trim(), mostrarDocumentoTela(doc)].filter(Boolean).join(", ");
@@ -464,7 +470,12 @@ function decidirTela(o: {
   if (tela.valorCentavos !== undefined && o.valorLido !== undefined && tela.valorCentavos !== o.valorLido) {
     contra.push(`O valor na tela do banco é ${formatarReais(tela.valorCentavos)}, mas o código traz ${formatarReais(o.valorLido)}.`);
   }
-  if (doc.tipo === "cpf" && quem.tipo === "empresa") {
+  if (tela.valorCentavos !== undefined && o.valorInformado !== undefined && tela.valorCentavos !== o.valorInformado) {
+    contra.push(`O valor na tela do banco é ${formatarReais(tela.valorCentavos)}, mas você informou ${formatarReais(o.valorInformado)}.`);
+  }
+  if (doc.tipo === "cpf" && o.cnpjDoCodigo) {
+    contra.push("A chave Pix do código é um CNPJ, mas o seu banco mostra que quem recebe é uma pessoa (CPF).");
+  } else if (doc.tipo === "cpf" && quem.tipo === "empresa") {
     contra.push("O seu banco mostra que quem recebe é uma pessoa (CPF), mas você disse que vai pagar uma empresa.");
   }
   if (cnpjTela && o.cnpjDoCodigo && cnpjTela !== o.cnpjDoCodigo) {
@@ -479,7 +490,10 @@ function decidirTela(o: {
   // Sem CNPJ completo e válido, sobra o nome: claramente diferente é sinal contra.
   // Com CNPJ, quem decide o nome é a consulta (o banco pode mostrar a razão social
   // enquanto a pessoa conhece o nome fantasia).
-  if (!cnpjTela && nomesTela.length > 0 && nomesTela.every((n) => compararNomes(quem.nome, n) === "diferente")) {
+  // Nome da tela igual a um nome do titular já provado por documento (ex.: a razão
+  // social, quando a pessoa conhece o nome fantasia) não é sinal contra.
+  const nomeEhDoTitular = (n: string): boolean => (o.nomesDoTitular ?? []).some((t) => compararNomes(t, n) !== "diferente");
+  if (!cnpjTela && nomesTela.length > 0 && nomesTela.every((n) => compararNomes(quem.nome, n) === "diferente" && !nomeEhDoTitular(n))) {
     contra.push(`O seu banco mostra que quem recebe é ${nomesTela.join(" / ")}, diferente de ${quem.nome}.`);
   }
   if (contra.length > 0) return { veredito: "nao_confere", motivos: contra, cnpjsParaConsultar };
@@ -580,11 +594,17 @@ function decidirBoleto(entrada: EntradaVeredito, linha: string): Resultado {
       consultas: entrada.consultas,
       cnpjInformado: cnpjInformado?.valido ? cnpjInformado : undefined,
       valorLido: vencido ? undefined : leitura.valorCentavos,
+      valorInformado: vencido ? undefined : entrada.informado?.valorCentavos,
     });
     let { veredito, motivos } = d;
     if (veredito === "confere" && cnpjInformado && !cnpjInformado.valido) {
       veredito = "nao_consegui_confirmar";
       motivos = ["O CNPJ que você informou tem dígitos errados. Confira a digitação."];
+    }
+    // "Confere" só quando tudo bate: qualquer problema na leitura da linha rebaixa.
+    if (veredito === "confere" && leitura.problemas.length > 0) {
+      veredito = "nao_consegui_confirmar";
+      motivos = [...motivos, "Mas a linha do boleto tem um ponto que não consegui verificar; por isso não dá para dizer que confere."];
     }
     return resultado(veredito, [...motivos, ...alertaBanco], ev, {
       orientacao: orientacaoTela(veredito),

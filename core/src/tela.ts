@@ -34,8 +34,11 @@ const MASCARA = /[*•●]/;
 export function lerDocumentoTela(texto: string | undefined): DocumentoTela {
   const bruto = (texto ?? "").trim();
   if (bruto === "") return { tipo: "nenhum" };
-  const rotulo = /^(CNPJ|CPF)\s*:?\s*/i.exec(bruto)?.[1]?.toUpperCase();
-  const resto = bruto.replace(/^(CNPJ|CPF)\s*:?\s*/i, "");
+  // Rótulo: "CPF", "CNPJ" ou o duplo "CPF/CNPJ" (muitos bancos usam). Com o
+  // duplo, quem decide é a forma do número, não o rótulo.
+  const comRotulo = /^(CNPJ|CPF)(\s*\/\s*(?:CNPJ|CPF))?\s*:?\s*/i.exec(bruto);
+  const rotulo = comRotulo && !comRotulo[2] ? comRotulo[1]?.toUpperCase() : undefined;
+  const resto = comRotulo ? bruto.slice(comRotulo[0].length) : bruto;
   const compacto = resto.replace(/[\s./-]/g, "");
 
   if (MASCARA.test(compacto) && /^[0-9A-Z*•●]+$/i.test(compacto)) {

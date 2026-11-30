@@ -35,7 +35,10 @@ export default {
       return new Response("Método não permitido", { status: 405, headers: { Allow: "GET, HEAD", ...SEGURANCA } });
     }
     const caminho = new URL(req.url).pathname;
-    const arquivo = ARQUIVOS[caminho] ?? (caminho.startsWith("/assets/") ? undefined : ARQUIVOS["/index.html"]);
+    // A página só responde em caminhos sem extensão; /favicon.ico ou /robots.txt
+    // inexistentes dão 404, não a página.
+    const pareceArquivo = /\.[a-z0-9]+$/i.test(caminho);
+    const arquivo = ARQUIVOS[caminho] ?? (caminho.startsWith("/assets/") || pareceArquivo ? undefined : ARQUIVOS["/index.html"]);
     if (!arquivo) return new Response("Não encontrado", { status: 404, headers: SEGURANCA });
     const cache = caminho.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
     return new Response(req.method === "HEAD" ? null : decodificar(arquivo), {

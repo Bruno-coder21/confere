@@ -70,7 +70,9 @@ function centavosParaTexto(c: number | undefined): string {
 function textoParaCentavos(t: string): number | undefined {
   const limpo = t.replace(/[R$\s]/g, "");
   if (limpo === "") return undefined;
-  const normal = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo;
+  // "1.500" (sem vírgula) é mil e quinhentos, não um e cinquenta.
+  const soMilhar = /^\d{1,3}(\.\d{3})+$/.test(limpo);
+  const normal = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : soMilhar ? limpo.replace(/\./g, "") : limpo;
   const n = Number(normal);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
 }
@@ -166,6 +168,9 @@ export function App() {
   const mudar = (campo: keyof Formulario) => (ev: { target: { value: string } }) => {
     setF((atual) => ({ ...atual, [campo]: ev.target.value }));
     setSaida(undefined);
+    // Mexeu no formulário: deixa de ser o exemplo. A consulta simulada, o conteúdo
+    // de cobrança e a data do exemplo não podem valer para outro código.
+    setSimulado(undefined);
   };
 
   function carregar(e: Exemplo) {

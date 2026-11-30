@@ -48,6 +48,15 @@ try {
   }
   console.log(`${ids.length} exemplos clicados.`);
 
+  // Mexer no formulário depois de abrir um exemplo: a consulta simulada do exemplo
+  // deixa de valer (achado 1 do code review de 30/11/2026).
+  await pagina.locator('button.exemplo[data-exemplo="tela-pix-aleatoria"]').click();
+  if ((await pagina.locator("#resultado").getAttribute("data-veredito")) !== "confere") falhas.push("exemplo tela-pix-aleatoria não deu confere");
+  await pagina.getByLabel("Nome da empresa ou da pessoa").fill("Padaria Pão Quente ");
+  await pagina.getByRole("button", { name: "Conferir" }).click();
+  const depois = await pagina.locator("#resultado").getAttribute("data-veredito");
+  if (depois === "confere") falhas.push("depois de mexer no formulário, a consulta simulada do exemplo continuou valendo");
+
   // Entrada digitada: chave CNPJ sem consulta → "não consegui confirmar" com o aviso.
   await pagina.getByRole("button", { name: "Limpar" }).click();
   await pagina.getByLabel("Nome da empresa ou da pessoa").fill("Acme Comércio");
