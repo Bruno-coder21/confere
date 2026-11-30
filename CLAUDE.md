@@ -39,3 +39,23 @@ Node 22. Testados na etapa 2 (26/11/2026).
 ## Fontes
 - Regras e prazo: https://hackbrasil.com/regulamento
 - Plano atual: PLAN.md
+
+## Verificação
+- Antes de cada commit, rode a skill verify (`.claude/skills/verify/SKILL.md`): tipos, testes, placar e os exemplos sintéticos; quando houver `web/`, suba o app e percorra os fluxos de docs/FEATURES.md.
+- Antes de abrir PR, rode testes, build e lint.
+- Checagem falhou: corrija e rode de novo. Após 3 rodadas sem passar, pare e me chame dizendo o motivo.
+- Teste instável: não pule, não adicione espera, não repita até passar. Sem causa achada, apague e documente por quê.
+- Nunca altere testes, REVIEW.md, .claude/hooks ou .claude/settings.json na mesma mudança que eles julgam.
+- Erro que se repete: proponha uma linha para este arquivo ou um hook.
+- Bugs que já existiam antes da mudança são marcados como pré-existentes, não como culpa da mudança.
+- Todo commit termina com a linha `Verificado: <o que rodou>` ou `Verificado: nenhum, porque <motivo>`.
+- Antes de commit e de PR, confira os itens do REVIEW.md cujo gatilho aparece no diff.
+- Erro achado na revisão do Bruno vira teste ou regra, registrado em docs/licoes.md com data e o nome da checagem. Poda uma vez por mês.
+
+## Repositório público: o que entra e o que não entra
+O repositório é público para o Hack Brasil. Tudo que vai para o GitHub (arquivos, mensagens de commit, nomes de branch) fica no histórico para sempre.
+- **Entra:** código, testes, casos sintéticos, documentação, configuração sem segredo (`.claude/`, `.github/`).
+- **Nunca entra:** `privado/` e qualquer dado real (CPF válido, CNPJ numérico de empresa real, telefone com DDD real, e-mail fora de `example.com`, nome ou endereço de pessoa real); `.env*`, `.dev.vars`, chaves, tokens e senhas; prints de banco ou de boleto reais; saída do `npm run conferir` com dados reais.
+- **Dado de exemplo:** CNPJ com raiz `ZZ` ou o exemplo alfanumérico da Receita; CPF só por marcador (`CPF_TESTE_n`) ou mascarado; e-mail e URL em `example.com`; IP em `203.0.113.0/24`.
+- **Trava automática:** `core/test/seguranca.test.ts` varre todo arquivo publicável e roda no `npm test`, no hook e no check do GitHub. Exceção nova (ex.: outro CNPJ de órgão público) só com o ok do Bruno.
+- **Antes de todo push:** `npm test` verde; `git log origin/<branch>..HEAD` sem dado real nas mensagens; nada de `privado/` em `git status`. Vazou algo e ainda não subiu: corrigir no próprio commit. Já subiu: parar e chamar o Bruno (trocar a chave e decidir sobre o histórico).

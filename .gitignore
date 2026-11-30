@@ -1,3 +1,5 @@
 privado/
 .env*
 node_modules/
+.claude/verify.log
+.claude/.verify-blocks-*

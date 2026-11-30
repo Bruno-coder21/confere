@@ -1,0 +1,5 @@
+# Exemplos sintéticos para a skill verify. Copiados de casos/casos.json
+# (pix_legitimo-01 e boleto_legitimo-01). Nenhum dado real.
+# Uso: npm run conferir -- core/scripts/exemplos-sinteticos.txt
+00020126360014br.gov.bcb.pix0114ZZPAOQ01000188520400005303986540523.505802BR5918PADARIA PAO QUENTE6009SAO PAULO62070503***63048996
+34191090080012345678212345678903616560000068500

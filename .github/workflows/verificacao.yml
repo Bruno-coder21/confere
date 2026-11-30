@@ -1,0 +1,42 @@
+name: verificacao
+
+on:
+  pull_request:
+  push:
+    branches: ["claude/**", "etapa-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verificacao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Checagem rápida (tipos, testes, placar)
+        run: npm run build && npm test && npm run placar
+      - name: Resumo (modo observar, não falha)
+        if: always()
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          {
+            echo "## Arquivos de checagem mexidos"
+            if [ -n "$BASE" ] && git cat-file -e "$BASE" 2>/dev/null; then
+              git diff --name-only "$BASE" HEAD -- core/test casos REVIEW.md .claude .github | sed 's/^/- /' || true
+              echo
+              echo "## Commits sem a linha Verificado:"
+              for c in $(git rev-list "$BASE"..HEAD); do
+                git log -1 --format=%B "$c" | grep -q '^Verificado:' || git log -1 --format='- %h %s' "$c"
+              done
+            else
+              echo "(sem base para comparar)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
