@@ -143,7 +143,8 @@ Aprovadas por Bruno em 25/11/2026, depois da conferência nas fontes. Implementa
 
 **Pix — confere** só com prova por documento e consulta respondida, sem nenhum sinal acima:
 - chave CNPJ igual ao CNPJ informado, empresa ATIVA; ou
-- chave CNPJ (inclusive a chave que vem no conteúdo do Pix dinâmico) cuja consulta traz nome igual ao informado, empresa ATIVA **e aberta há pelo menos 90 dias** (decisão do Bruno, 26/11/2026: golpista pode abrir empresa nova com o nome fantasia de uma loja). Empresa mais nova, ou consulta sem data de abertura, dá "não consegui confirmar" com a data em destaque. Com o CNPJ informado pela pessoa, a idade da empresa não pesa.
+- chave CNPJ (inclusive a chave que vem no conteúdo do Pix dinâmico) cuja consulta traz nome igual ao informado, empresa ATIVA **e aberta há pelo menos 90 dias** (decisão do Bruno, 26/11/2026: golpista pode abrir empresa nova com o nome fantasia de uma loja). Empresa mais nova, ou consulta sem data de abertura, dá "não consegui confirmar" com a data em destaque. Desde 30/11/2026 a idade vale também com o CNPJ informado, e o nome tem de ser igual ou começar igual (decisão do Bruno: a pessoa pode ter copiado o CNPJ da própria cobrança falsa).
+- Empresa individual (MEI, razão social terminada em CPF): só confere se o nome informado for igual ao da pessoa da razão social; nome fantasia igual não basta (decisão do Bruno, 30/11/2026). O CPF da razão social aparece sempre mascarado.
 
 Esses sinais valem para todo Pix lido, inclusive dinâmico sem conteúdo e Pix Automático.
 
@@ -160,6 +161,13 @@ Sempre que der "não consegui confirmar", a resposta orienta: "Na tela do seu ba
 ### 5.6 Print da tela de confirmação
 
 O modelo de visão devolve só campos: nome do recebedor, documento mascarado, instituição, valor. A tela mostra os campos para a pessoa corrigir antes da comparação. Depois vale a regra 5.5. A imagem não é guardada.
+
+Regras com a tela do banco (decisão do Bruno, 30/11/2026). O banco consulta o registro do boleto ou o dono da chave Pix; o papel do boleto e o nome escrito no código, não. Por isso a tela vale como fonte de quem recebe. Implementado em `core/` (entrada `tela`): vale para boleto, para Pix com chave que não é CNPJ e para Pix dinâmico sem conteúdo. Com chave CNPJ, a chave continua decidindo e a tela só traz sinal contra. Pix Automático continua "não consegui confirmar".
+- Boleto de intermediador: vale o beneficiário final.
+- **Não confere:** a tela mostra CPF e a pessoa paga empresa; CNPJ da tela diferente do informado ou da chave; a consulta do CNPJ da tela mostra outra empresa; sem CNPJ completo, nome da tela claramente diferente; valor da tela diferente do código (no boleto, só até o vencimento, porque depois entram multa e juros).
+- **Confere:** CNPJ completo e válido na tela, com a mesma regra de CNPJ do Pix (consulta respondida, ATIVA, nome, 90 dias, MEI). Pessoa física: CPF na tela e nome igual ao informado.
+- **Não consegui confirmar:** CNPJ da tela com dígito errado (pede para corrigir a leitura); tela sem CNPJ completo; nome só parecido; o resto da regra de CNPJ.
+- A confirmar: se os bancos mostram o CNPJ completo de quem recebe. Se só mostrarem mascarado, empresa fica em "não consegui confirmar".
 
 ## 6. Conjunto sintético (`casos/`)
 

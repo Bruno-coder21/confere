@@ -105,7 +105,7 @@ describe("achado 5: sinais valem também sem conteúdo dinâmico e no Pix Autom�
 
 describe("achado 6: falsos 'não confere' em pagamento legítimo", () => {
   const FARMACIA = "ZZFARM09000164";
-  const consultaFarmacia: ConsultaCnpj = { razaoSocial: "FV DROGARIA E PERFUMARIA LTDA", nomeFantasia: "FARMACIA VIDA BOA", situacao: "ATIVA" };
+  const consultaFarmacia: ConsultaCnpj = { razaoSocial: "FV DROGARIA E PERFUMARIA LTDA", nomeFantasia: "FARMACIA VIDA BOA", situacao: "ATIVA", dataInicio: "2019-03-12" };
 
   it("código com a razão social, pessoa conhece o nome fantasia → confere", () => {
     const r = decidir({

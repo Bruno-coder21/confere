@@ -9,6 +9,7 @@ export * from "./formato";
 export * from "./nome";
 export * from "./pix";
 export type { Problema } from "./problema";
+export * from "./tela";
 export * from "./tlv";
 export * from "./vencimento";
 export * from "./veredito";

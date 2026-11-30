@@ -6,13 +6,14 @@
 
 import { formatarLinha, lerBoleto, type LeituraBoleto } from "./boleto";
 import { NOME_TIPO_CHAVE, type TipoChave } from "./chave";
-import { formatarCnpj, validarCnpj } from "./cnpj";
+import { formatarCnpj, validarCnpj, type ResultadoCnpj } from "./cnpj";
 import { lerCobranca, validarLocation, type Cobranca } from "./cobranca";
 import { mascararCpf } from "./cpf";
 import { classificarEntrada } from "./entrada";
 import { formatarData, formatarReais, mascararTelefone } from "./formato";
 import { compararNomes, type ComparacaoNome } from "./nome";
 import { lerPix, type LeituraPix } from "./pix";
+import { lerDocumentoTela, mascararRazaoSocial, razaoSocialDePessoa, razaoSocialSemCpf, type TelaBanco } from "./tela";
 import { lerData } from "./vencimento";
 
 /** Sem CNPJ informado, "confere" pelo nome exige empresa aberta há pelo menos estes dias. */
@@ -68,6 +69,11 @@ export interface EntradaVeredito {
   consultas?: Record<string, ConsultaCnpj | "indisponivel">;
   /** JSON do Pix dinâmico, já buscado e com assinatura verificada; ou "indisponivel". */
   cobranca?: unknown;
+  /**
+   * O que a tela de confirmação do banco mostra, lido do print e conferido pela
+   * pessoa (PLAN.md §5.6). É o banco que diz para quem vai o dinheiro.
+   */
+  tela?: TelaBanco;
 }
 
 export interface Evidencia {
@@ -102,11 +108,24 @@ function mostrarChave(chave: string, tipo: TipoChave): string {
 }
 
 function descreverConsulta(c: ConsultaCnpj): string {
-  const partes = [c.razaoSocial];
+  const partes = [mascararRazaoSocial(c.razaoSocial)];
   if (c.nomeFantasia) partes.push(`nome fantasia ${c.nomeFantasia}`);
   partes.push(`situação ${c.situacao}`);
   if (c.dataInicio) partes.push(`aberta em ${formatarData(c.dataInicio)}`);
   return partes.join(", ");
+}
+
+/** Nomes do titular na consulta pública. Na empresa individual, a razão social sem o CPF do fim. */
+function nomesDaConsulta(c: ConsultaCnpj): (string | undefined)[] {
+  return [razaoSocialSemCpf(c.razaoSocial), c.nomeFantasia];
+}
+
+const ORIENTACAO_NAO_CONFERE = "Não pague. Confirme os dados com quem está cobrando, por um canal que você já conhece.";
+
+function orientacaoTela(v: Veredito): string | undefined {
+  if (v === "nao_confere") return ORIENTACAO_NAO_CONFERE;
+  if (v === "nao_consegui_confirmar") return "Antes de pagar, confirme com quem está cobrando, por um canal que você já conhece.";
+  return undefined;
 }
 
 function melhorComparacao(informado: string, nomes: (string | undefined)[]): ComparacaoNome {
@@ -205,7 +224,7 @@ function decidirPix(entrada: EntradaVeredito, texto: string): Resultado {
     tipoChave = cobranca?.tipoChave;
     valor = cobranca?.valorCentavos;
     if (!cobranca) {
-      pendencias.push("Não consegui buscar o conteúdo deste Pix dinâmico. Sem ele não sei para quem vai o dinheiro.");
+      pendencias.push(PENDENCIA_SEM_CONTEUDO);
     } else {
       if (cobranca.valorCentavos === undefined) pendencias.push("A cobrança não trouxe o valor.");
       if (cobranca.status && cobranca.status.toUpperCase() !== "ATIVA") {
@@ -252,7 +271,7 @@ function decidirPix(entrada: EntradaVeredito, texto: string): Resultado {
   }
   // O nome do código só é sinal quando também não bate com o titular do CNPJ
   // (ex.: o código traz a razão social e a pessoa conhece o nome fantasia).
-  const nomesDoTitular = [consulta?.razaoSocial, consulta?.nomeFantasia, cobranca?.recebedor?.nome, cobranca?.recebedor?.nomeFantasia].filter(
+  const nomesDoTitular = [consulta ? razaoSocialSemCpf(consulta.razaoSocial) : undefined, consulta?.nomeFantasia, cobranca?.recebedor?.nome, cobranca?.recebedor?.nomeFantasia].filter(
     (n): n is string => Boolean(n),
   );
   const nomeDoCodigoBateComTitular = leitura.nome !== undefined && nomesDoTitular.some((n) => compararNomes(n, leitura.nome ?? "") !== "diferente");
@@ -267,15 +286,40 @@ function decidirPix(entrada: EntradaVeredito, texto: string): Resultado {
   }
   const cnpjBateComInformado = Boolean(cnpjInformado?.valido && cnpjRecebedor === cnpjInformado.normalizado);
   // Vale mesmo com o CNPJ igual ao informado: a pessoa pode ter copiado o CNPJ da própria cobrança falsa.
-  if (consulta && !cobrancaDeOutro && melhorComparacao(quem.nome, [consulta.razaoSocial, consulta.nomeFantasia]) === "diferente") {
-    contra.push(`O CNPJ que recebe pertence a ${consulta.razaoSocial}, diferente de ${quem.nome}.`);
+  if (consulta && !cobrancaDeOutro && melhorComparacao(quem.nome, nomesDaConsulta(consulta)) === "diferente") {
+    contra.push(`O CNPJ que recebe pertence a ${mascararRazaoSocial(consulta.razaoSocial)}, diferente de ${quem.nome}.`);
   }
   if (contra.length > 0) {
     return resultado("nao_confere", contra, ev, {
-      orientacao: "Não pague. Confirme os dados com quem está cobrando, por um canal que você já conhece.",
+      orientacao: ORIENTACAO_NAO_CONFERE,
       leituraPix: leitura,
       cnpjsParaConsultar,
     });
+  }
+
+  // Tela do banco: decide quando a chave não é CNPJ ou o conteúdo dinâmico não veio.
+  // Com chave CNPJ, quem decide continua sendo a chave; a tela só pode trazer sinal contra.
+  const tela = telaPreenchida(entrada.tela) ? entrada.tela : undefined;
+  if (tela && leitura.modelo !== "composto") {
+    const d = decidirTela({
+      quem,
+      hoje: entrada.hoje,
+      tela,
+      ev,
+      consultas: entrada.consultas,
+      cnpjInformado: cnpjInformado?.valido ? cnpjInformado : undefined,
+      valorLido: valor,
+      cnpjDoCodigo: cnpjRecebedor,
+    });
+    const paraConsultar = [...new Set([...cnpjsParaConsultar, ...d.cnpjsParaConsultar])];
+    if (d.veredito === "nao_confere") {
+      return resultado("nao_confere", d.motivos, ev, { orientacao: ORIENTACAO_NAO_CONFERE, leituraPix: leitura, cnpjsParaConsultar: paraConsultar });
+    }
+    if (!cnpjRecebedor) {
+      const outras = pendencias.filter((p) => p !== PENDENCIA_SEM_CONTEUDO);
+      const [veredito, motivos] = outras.length > 0 ? (["nao_consegui_confirmar", outras] as const) : ([d.veredito, d.motivos] as const);
+      return resultado(veredito, [...motivos], ev, { orientacao: orientacaoTela(veredito), leituraPix: leitura, cnpjsParaConsultar: paraConsultar });
+    }
   }
 
   // Caminhos para "confere": só por documento, com consulta respondida.
@@ -285,38 +329,9 @@ function decidirPix(entrada: EntradaVeredito, texto: string): Resultado {
   if (pendencias.length > 0) return naoConfirmado(pendencias);
 
   if (cnpjRecebedor) {
-    if (consulta === undefined) {
-      return naoConfirmado(["Não consegui consultar o CNPJ de quem recebe."]);
-    }
-    if (consulta.situacao.toUpperCase() !== "ATIVA") {
-      return naoConfirmado([`O CNPJ de quem recebe está com situação ${consulta.situacao} na Receita Federal.`]);
-    }
-    if (cnpjBateComInformado) {
-      return resultado("confere", ["O dinheiro vai para o CNPJ que você informou, e a consulta pública mostra a empresa ativa."], ev, {
-        leituraPix: leitura,
-      });
-    }
-    // Nome do cadastro público não vem cortado: só nome igual prova. Começo
-    // parecido não basta (golpista pode abrir empresa com nome que começa igual).
-    const comp = melhorComparacao(quem.nome, [consulta.razaoSocial, consulta.nomeFantasia]);
-    if (comp === "igual") {
-      // Decisão do Bruno (26/11/2026): sem CNPJ informado, nome igual só prova se a
-      // empresa existe há mais de 90 dias. Golpista pode abrir empresa nova com o
-      // nome fantasia da loja.
-      if (!consulta.dataInicio) {
-        return naoConfirmado([`O nome bate com ${consulta.razaoSocial}, mas a consulta não trouxe a data de abertura da empresa.`]);
-      }
-      const dias = Math.floor((lerData(entrada.hoje) - lerData(consulta.dataInicio)) / 86_400_000);
-      if (dias < DIAS_MINIMOS_EMPRESA) {
-        return naoConfirmado([
-          `O nome bate, mas a empresa foi aberta em ${formatarData(consulta.dataInicio)}, há ${dias} dias. Empresa nova com o nome de uma loja conhecida pode ser golpe.`,
-        ]);
-      }
-      return resultado("confere", [`O dinheiro vai para o CNPJ de ${consulta.razaoSocial}, que bate com o nome que você informou.`], ev, {
-        leituraPix: leitura,
-      });
-    }
-    return naoConfirmado([`O CNPJ de quem recebe é de ${consulta.razaoSocial}. O nome parece com o que você informou, mas não é igual. Confira se é a empresa certa.`]);
+    const prova = provarPorCnpj(quem, entrada.hoje, consulta, cnpjBateComInformado);
+    if (prova.veredito === "confere") return resultado("confere", [prova.motivo], ev, { leituraPix: leitura });
+    return naoConfirmado([prova.motivo]);
   }
 
   const artigo: Record<TipoChave, string> = {
@@ -332,6 +347,171 @@ function decidirPix(entrada: EntradaVeredito, texto: string): Resultado {
       ? "A chave é um CPF. Não há consulta pública que diga de quem é."
       : `A chave é ${artigo[tipoChave ?? "desconhecida"]}. Só o seu banco mostra de quem ela é.`;
   return naoConfirmado([motivo, "O nome escrito dentro do código pode ser qualquer um; o que vale é o nome que o banco mostra."]);
+}
+
+const PENDENCIA_SEM_CONTEUDO = "Não consegui buscar o conteúdo deste Pix dinâmico. Sem ele não sei para quem vai o dinheiro.";
+
+function telaPreenchida(t: TelaBanco | undefined): t is TelaBanco {
+  return Boolean(t && (t.nome?.trim() || t.documento?.trim() || t.nomeFinal?.trim() || t.documentoFinal?.trim()));
+}
+
+interface Prova {
+  veredito: "confere" | "nao_consegui_confirmar";
+  motivo: string;
+}
+
+/**
+ * "Confere" por documento: CNPJ com consulta pública respondida, empresa ATIVA,
+ * nome que bate e empresa aberta há pelo menos 90 dias. Vale para a chave CNPJ
+ * do Pix e para o CNPJ que a tela do banco mostra. Os sinais de "não confere"
+ * já foram vistos por quem chama.
+ */
+function provarPorCnpj(quem: QuemPagar, hoje: string, consulta: ConsultaCnpj | undefined, cnpjInformadoBate: boolean): Prova {
+  const nao = (motivo: string): Prova => ({ veredito: "nao_consegui_confirmar", motivo });
+  if (consulta === undefined) return nao("Não consegui consultar o CNPJ de quem recebe.");
+  if (consulta.situacao.toUpperCase() !== "ATIVA") {
+    return nao(`O CNPJ de quem recebe está com situação ${consulta.situacao} na Receita Federal.`);
+  }
+  const razao = mascararRazaoSocial(consulta.razaoSocial);
+  // Decisão do Bruno (30/11/2026).
+  // Empresa individual (MEI): o dono é a pessoa da razão social. Nome fantasia é
+  // texto livre; golpista pode abrir um MEI com o nome fantasia da loja.
+  if (razaoSocialDePessoa(consulta.razaoSocial) && compararNomes(quem.nome, razaoSocialSemCpf(consulta.razaoSocial)) !== "igual") {
+    return nao(`O CNPJ de quem recebe está no nome de uma pessoa: ${razao}. O nome fantasia não prova quem é o dono. Confira se é mesmo quem você vai pagar.`);
+  }
+  // Nome do cadastro público não vem cortado: sem CNPJ informado, só nome igual prova.
+  // Com o CNPJ informado igual, aceita também nome que começa igual.
+  const comp = melhorComparacao(quem.nome, nomesDaConsulta(consulta));
+  const nomeBasta = comp === "igual" || (cnpjInformadoBate && comp === "contem");
+  if (!nomeBasta) {
+    return nao(`O CNPJ de quem recebe é de ${razao}. O nome parece com o que você informou, mas não é igual. Confira se é a empresa certa.`);
+  }
+  // Decisão do Bruno (26/11/2026): nome igual só prova se a empresa existe há 90 dias.
+  // Decisão do Bruno (30/11/2026): vale também com o CNPJ informado,
+  // porque a pessoa pode ter copiado o CNPJ da própria cobrança falsa.
+  if (!consulta.dataInicio) {
+    return nao(`O nome bate com ${razao}, mas a consulta não trouxe a data de abertura da empresa.`);
+  }
+  const dias = Math.floor((lerData(hoje) - lerData(consulta.dataInicio)) / 86_400_000);
+  if (dias < DIAS_MINIMOS_EMPRESA) {
+    const copiado = cnpjInformadoBate ? " Se você copiou o CNPJ da própria cobrança, ele não prova nada." : "";
+    return nao(
+      `O nome bate, mas a empresa foi aberta em ${formatarData(consulta.dataInicio)}, há ${dias} dias. Empresa nova com o nome de uma loja conhecida pode ser golpe.${copiado}`,
+    );
+  }
+  return {
+    veredito: "confere",
+    motivo: cnpjInformadoBate
+      ? "O dinheiro vai para o CNPJ que você informou, e a consulta pública mostra a empresa ativa, aberta há mais de 90 dias."
+      : `O dinheiro vai para o CNPJ de ${razao}, que bate com o nome que você informou.`,
+  };
+}
+
+function mostrarDocumentoTela(texto: string | undefined): string | undefined {
+  const d = lerDocumentoTela(texto);
+  if (d.tipo === "cnpj") return d.valido ? `CNPJ ${formatarCnpj(d.normalizado)}` : `CNPJ ${texto?.trim()} (dígitos não conferem)`;
+  if (d.tipo === "cpf") return "CPF (o Confere não mostra o número)";
+  if (d.tipo === "cnpj_mascarado") return "CNPJ mascarado";
+  return undefined;
+}
+
+interface DecisaoTela {
+  veredito: Veredito;
+  motivos: string[];
+  cnpjsParaConsultar: string[];
+}
+
+/**
+ * Decide pelo que a tela do banco mostra. O banco consulta o registro do boleto
+ * ou o dono da chave Pix; o papel do boleto e o nome escrito no código, não.
+ */
+function decidirTela(o: {
+  quem: QuemPagar;
+  hoje: string;
+  tela: TelaBanco;
+  ev: Evidencia[];
+  consultas?: EntradaVeredito["consultas"];
+  /** Só se válido. */
+  cnpjInformado?: ResultadoCnpj;
+  /** Valor do código ou da linha, quando comparável com a tela. */
+  valorLido?: number;
+  /** Chave CNPJ do Pix, se houver. */
+  cnpjDoCodigo?: string;
+}): DecisaoTela {
+  const { quem, tela, ev } = o;
+  const descrever = (nome?: string, doc?: string): string => [nome?.trim(), mostrarDocumentoTela(doc)].filter(Boolean).join(", ");
+  if (tela.nome || tela.documento) ev.push({ rotulo: "Tela do seu banco: quem recebe", valor: descrever(tela.nome, tela.documento) });
+  const temFinal = Boolean(tela.nomeFinal?.trim() || tela.documentoFinal?.trim());
+  if (temFinal) ev.push({ rotulo: "Tela do seu banco: beneficiário final", valor: descrever(tela.nomeFinal, tela.documentoFinal) });
+  if (tela.instituicao) ev.push({ rotulo: "Tela do seu banco: instituição", valor: tela.instituicao });
+  if (tela.valorCentavos !== undefined) ev.push({ rotulo: "Tela do seu banco: valor", valor: formatarReais(tela.valorCentavos) });
+  if (tela.corrigidoPelaPessoa) ev.push({ rotulo: "Campos da tela", valor: "corrigidos por você depois da leitura automática" });
+
+  // Boleto de intermediador: quem fica com o dinheiro é o beneficiário final.
+  const nomeEfetivo = (temFinal ? tela.nomeFinal : tela.nome)?.trim() ?? "";
+  const doc = lerDocumentoTela(temFinal ? tela.documentoFinal : tela.documento);
+  const nomesTela = [tela.nome, tela.nomeFinal].map((n) => n?.trim()).filter((n): n is string => Boolean(n));
+  const cnpjTela = doc.tipo === "cnpj" && doc.valido ? doc.normalizado : undefined;
+  const consultaBruta = cnpjTela ? o.consultas?.[cnpjTela] : undefined;
+  const consulta = consultaBruta !== undefined && consultaBruta !== "indisponivel" ? consultaBruta : undefined;
+  const cnpjsParaConsultar = cnpjTela && consultaBruta === undefined ? [cnpjTela] : [];
+  if (cnpjTela && cnpjTela !== o.cnpjDoCodigo) {
+    if (consulta) ev.push({ rotulo: "Consulta pública do CNPJ da tela", valor: descreverConsulta(consulta) });
+    else if (consultaBruta === "indisponivel") ev.push({ rotulo: "Consulta pública do CNPJ da tela", valor: "indisponível agora" });
+  }
+
+  const contra: string[] = [];
+  if (tela.valorCentavos !== undefined && o.valorLido !== undefined && tela.valorCentavos !== o.valorLido) {
+    contra.push(`O valor na tela do banco é ${formatarReais(tela.valorCentavos)}, mas o código traz ${formatarReais(o.valorLido)}.`);
+  }
+  if (doc.tipo === "cpf" && quem.tipo === "empresa") {
+    contra.push("O seu banco mostra que quem recebe é uma pessoa (CPF), mas você disse que vai pagar uma empresa.");
+  }
+  if (cnpjTela && o.cnpjDoCodigo && cnpjTela !== o.cnpjDoCodigo) {
+    contra.push(`O CNPJ na tela do banco (${formatarCnpj(cnpjTela)}) é diferente do CNPJ da chave do código (${formatarCnpj(o.cnpjDoCodigo)}).`);
+  }
+  if (cnpjTela && o.cnpjInformado && cnpjTela !== o.cnpjInformado.normalizado) {
+    contra.push(`O seu banco mostra o CNPJ ${formatarCnpj(cnpjTela)}, e não o CNPJ que você informou.`);
+  }
+  if (consulta && melhorComparacao(quem.nome, nomesDaConsulta(consulta)) === "diferente") {
+    contra.push(`O CNPJ que recebe pertence a ${mascararRazaoSocial(consulta.razaoSocial)}, diferente de ${quem.nome}.`);
+  }
+  // Sem CNPJ completo e válido, sobra o nome: claramente diferente é sinal contra.
+  // Com CNPJ, quem decide o nome é a consulta (o banco pode mostrar a razão social
+  // enquanto a pessoa conhece o nome fantasia).
+  if (!cnpjTela && nomesTela.length > 0 && nomesTela.every((n) => compararNomes(quem.nome, n) === "diferente")) {
+    contra.push(`O seu banco mostra que quem recebe é ${nomesTela.join(" / ")}, diferente de ${quem.nome}.`);
+  }
+  if (contra.length > 0) return { veredito: "nao_confere", motivos: contra, cnpjsParaConsultar };
+
+  const nao = (motivo: string): DecisaoTela => ({ veredito: "nao_consegui_confirmar", motivos: [motivo], cnpjsParaConsultar });
+  if (doc.tipo === "cnpj" && !doc.valido) {
+    return nao("O CNPJ lido na tela tem dígitos que não conferem. Compare cada número com a tela do banco e corrija.");
+  }
+  if (cnpjTela) {
+    if (consultaBruta === undefined) return nao("Falta consultar o CNPJ que a tela do banco mostra.");
+    const bate = o.cnpjInformado?.normalizado === cnpjTela;
+    const prova = provarPorCnpj(quem, o.hoje, consulta, bate);
+    return { veredito: prova.veredito, motivos: [prova.motivo], cnpjsParaConsultar };
+  }
+  if (doc.tipo === "cpf") {
+    // Pessoa física (empresa com CPF já deu "não confere"). Decisão do Bruno
+    // (30/11/2026): o nome que o banco mostra vem do cadastro da conta;
+    // nome igual ao informado, com CPF, confere. Não há consulta pública de CPF.
+    if (nomeEfetivo && compararNomes(quem.nome, nomeEfetivo) === "igual") {
+      return {
+        veredito: "confere",
+        motivos: [`O seu banco mostra que a conta é de ${nomeEfetivo}, com CPF, o mesmo nome que você informou.`],
+        cnpjsParaConsultar,
+      };
+    }
+    return nao(
+      nomeEfetivo
+        ? `O seu banco mostra ${nomeEfetivo}. O nome parece com o que você informou, mas não é igual. Confira se é a pessoa certa.`
+        : "A tela não mostra o nome de quem recebe.",
+    );
+  }
+  return nao("A tela do banco não mostra o CNPJ completo de quem recebe. Sem ele não dá para consultar a empresa na Receita Federal.");
 }
 
 function decidirBoleto(entrada: EntradaVeredito, linha: string): Resultado {
@@ -384,9 +564,35 @@ function decidirBoleto(entrada: EntradaVeredito, linha: string): Resultado {
     });
   }
 
-  const motivos = ["A linha do boleto não traz o nome de quem recebe. Sem o nome, não dá para confirmar."];
-  if (leitura.problemas.some((p) => p.codigo === "banco-desconhecido")) {
-    motivos.push(`Atenção: o código de banco ${leitura.bancoCodigo} não está na lista do Banco Central.`);
+  const alertaBanco = leitura.problemas.some((p) => p.codigo === "banco-desconhecido")
+    ? [`Atenção: o código de banco ${leitura.bancoCodigo} não está na lista do Banco Central.`]
+    : [];
+
+  if (telaPreenchida(entrada.tela)) {
+    const cnpjInformado = quem.cnpj ? validarCnpj(quem.cnpj) : undefined;
+    // Depois do vencimento o banco soma multa e juros: o valor da tela deixa de ser comparável.
+    const vencido = leitura.vencimento !== undefined && leitura.vencimento < entrada.hoje;
+    const d = decidirTela({
+      quem,
+      hoje: entrada.hoje,
+      tela: entrada.tela,
+      ev,
+      consultas: entrada.consultas,
+      cnpjInformado: cnpjInformado?.valido ? cnpjInformado : undefined,
+      valorLido: vencido ? undefined : leitura.valorCentavos,
+    });
+    let { veredito, motivos } = d;
+    if (veredito === "confere" && cnpjInformado && !cnpjInformado.valido) {
+      veredito = "nao_consegui_confirmar";
+      motivos = ["O CNPJ que você informou tem dígitos errados. Confira a digitação."];
+    }
+    return resultado(veredito, [...motivos, ...alertaBanco], ev, {
+      orientacao: orientacaoTela(veredito),
+      leituraBoleto: leitura,
+      cnpjsParaConsultar: d.cnpjsParaConsultar,
+    });
   }
+
+  const motivos = ["A linha do boleto não traz o nome de quem recebe. Sem o nome, não dá para confirmar.", ...alertaBanco];
   return resultado("nao_consegui_confirmar", motivos, ev, { orientacao: orientacaoPrint(quem.nome), leituraBoleto: leitura });
 }

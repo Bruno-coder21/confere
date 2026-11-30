@@ -39,10 +39,11 @@ describe("Pix: confere só com prova por documento", () => {
     expect(r.motivos.join(" ")).toContain("há 29 dias");
   });
 
-  it("empresa nova, mas com CNPJ informado igual → confere", () => {
+  it("empresa nova com CNPJ informado igual → não consegui confirmar (o CNPJ pode ter sido copiado da cobrança falsa)", () => {
     const nova: ConsultaCnpj = { ...ACME, dataInicio: "2026-10-27" };
     const r = rodar({ quem: { nome: "Acme Comércio", tipo: "empresa", cnpj: CNPJ_ACME }, pix: pix(), consultas: { [CNPJ_ACME]: nova } });
-    expect(r.veredito).toBe("confere");
+    expect(r.veredito).toBe("nao_consegui_confirmar");
+    expect(r.motivos.join(" ")).toContain("copiou o CNPJ");
   });
 
   it("só pelo nome, consulta sem data de abertura → não consegui confirmar", () => {
