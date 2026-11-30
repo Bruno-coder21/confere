@@ -22,9 +22,9 @@ body {
 .lema {
   margin: var(--esp-2) 0 0;
   font-size: var(--texto-lg);
-  font-weight: var(--peso-forte);
+  font-weight: var(--peso-medio);
   line-height: var(--altura-titulo);
-  color: var(--cor-tinta);
+  color: var(--cor-tinta-suave);
   text-wrap: balance;
 }
 .sub { margin: var(--esp-3) 0 0; font-size: var(--texto-md); color: var(--cor-tinta-suave); text-wrap: pretty; }
@@ -63,7 +63,7 @@ input, textarea {
   border: var(--espessura-linha) solid var(--cor-borda-campo);
   border-radius: var(--canto);
 }
-input::placeholder, textarea::placeholder { color: var(--cor-tinta-suave); }
+input::placeholder, textarea::placeholder { color: var(--cor-tinta-suave); font-size: var(--texto-sm); }
 /* O que se cola é dado de código: fonte de máquina (DESIGN.md, regra 4). */
 textarea { font-family: var(--fonte-dados); font-size: var(--texto-sm); word-break: break-all; resize: vertical; }
 input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible {
@@ -79,7 +79,7 @@ button { font: inherit; cursor: pointer; }
   padding: var(--esp-1);
   border: var(--espessura-linha) solid var(--cor-borda-campo);
   border-radius: var(--canto);
-  background: var(--cor-campo);
+  background: var(--cor-fundo);
 }
 .escolha, .aba {
   flex: 1;
@@ -92,11 +92,18 @@ button { font: inherit; cursor: pointer; }
   font-size: var(--texto-md);
   font-weight: var(--peso-forte);
 }
-.escolha.ativa, .aba.ativa { background: var(--cor-acao); color: var(--cor-acao-texto); }
+/* Escolhido: contorno, não preenchimento (o preenchimento é só do botão de ação, DESIGN.md regra 2). */
+.escolha.ativa, .aba.ativa {
+  background: var(--cor-superficie);
+  color: var(--cor-tinta);
+  font-weight: var(--peso-titulo);
+  outline: var(--espessura-selecao) solid var(--cor-tinta);
+  outline-offset: calc(-1 * var(--espessura-selecao));
+}
 details { margin: 0 0 var(--esp-4); border-top: var(--espessura-linha) solid var(--cor-linha); }
 summary {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   min-height: var(--alvo-min);
   padding: var(--esp-2) 0;
   font-size: var(--texto-md);
@@ -110,10 +117,18 @@ summary::-webkit-details-marker { display: none; }
 summary::before {
   content: "+";
   flex: none;
+  display: inline-grid;
+  place-items: center;
   width: var(--esp-6);
+  height: var(--esp-6);
+  margin-right: var(--esp-3);
+  margin-top: calc((1lh - var(--esp-6)) / 2);
+  border: var(--espessura-linha) solid var(--cor-borda-campo);
+  border-radius: var(--canto-sm);
   font-family: var(--fonte-dados);
   font-weight: var(--peso-medio);
-  color: var(--cor-tinta-suave);
+  line-height: var(--altura-icone);
+  color: var(--cor-tinta);
 }
 details[open] > summary::before { content: "−"; }
 details[open] > summary { margin-bottom: var(--esp-2); }
@@ -130,7 +145,7 @@ details[open] > summary { margin-bottom: var(--esp-2); }
   font-size: var(--texto-md);
   font-weight: var(--peso-forte);
 }
-.principal:disabled { background: var(--cor-linha); border-color: var(--cor-linha); color: var(--cor-tinta-suave); cursor: not-allowed; }
+.principal:disabled { background: var(--cor-superficie); border: var(--espessura-linha) dashed var(--cor-borda-campo); color: var(--cor-tinta-suave); cursor: not-allowed; }
 .secundario {
   min-height: var(--alvo-min);
   padding: var(--esp-3) var(--esp-4);
@@ -191,8 +206,10 @@ details[open] > summary { margin-bottom: var(--esp-2); }
   mask: var(--estado-icone) center / 60% no-repeat;
 }
 .motivos { list-style: none; margin: var(--esp-4) 0 0; padding: 0; }
-.motivos li { font-size: var(--texto-md); line-height: var(--altura-texto); color: var(--cor-tinta); }
+.motivos li { font-size: var(--texto-md); font-weight: var(--peso-medio); line-height: var(--altura-texto); color: var(--cor-tinta); }
 .motivos li + li { margin-top: var(--esp-2); }
+/* Confere não tem orientação: os motivos ganham o bloco tingido, como nos outros vereditos. */
+.resultado.v-confere .motivos { padding: var(--esp-3) var(--esp-4); border-radius: var(--canto); background: var(--estado-fundo); }
 .orientacao {
   margin: var(--esp-4) 0 0;
   padding: var(--esp-3) var(--esp-4);
@@ -219,7 +236,7 @@ details[open] > summary { margin-bottom: var(--esp-2); }
   border-bottom: var(--espessura-linha) solid var(--cor-linha);
 }
 .evidencias dt { font-size: var(--texto-sm); line-height: var(--altura-texto); color: var(--cor-tinta-suave); }
-.evidencias dd { margin: 0; font-size: var(--texto-sm); font-weight: var(--peso-medio); line-height: var(--altura-texto); color: var(--cor-tinta); overflow-wrap: anywhere; }
+.evidencias dd { margin: 0; font-size: var(--texto-sm); font-weight: var(--peso-normal); line-height: var(--altura-texto); color: var(--cor-tinta); overflow-wrap: anywhere; }
 /* Celular: rótulo em cima, valor embaixo (duas colunas quebram demais). */
 @media (max-width: 36rem) {
   .evidencias > div { grid-template-columns: minmax(0, 1fr); gap: var(--esp-1); }
@@ -252,22 +269,33 @@ details[open] > summary { margin-bottom: var(--esp-2); }
 /* ---------- Tela 3: exemplos, placar e rodapé ---------- */
 .exemplos { list-style: none; margin: 0 0 var(--esp-4); padding: 0; display: grid; gap: var(--esp-2); }
 .exemplo {
+  position: relative;
   width: 100%;
   min-height: var(--alvo-min);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--esp-2);
-  padding: var(--esp-3);
+  padding: var(--esp-3) var(--esp-8) var(--esp-3) var(--esp-3);
   text-align: left;
-  border: var(--espessura-linha) solid var(--cor-linha);
+  border: var(--espessura-linha) solid var(--cor-borda-campo);
   border-radius: var(--canto);
   background: var(--cor-superficie);
   color: var(--cor-tinta);
   font-size: var(--texto-md);
   line-height: var(--altura-texto);
 }
-.exemplo:hover { border-color: var(--cor-borda-campo); background: var(--cor-fundo); }
+.exemplo::after {
+  content: "›";
+  position: absolute;
+  right: var(--esp-4);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--texto-xl);
+  line-height: var(--altura-icone);
+  color: var(--cor-tinta-suave);
+}
+.exemplo:hover, .exemplo:active { border-color: var(--cor-tinta); background: var(--cor-fundo); }
 /* Selo do veredito esperado: cor + ícone + palavra, como no resultado. */
 .selo {
   --estado: var(--cor-duvida);

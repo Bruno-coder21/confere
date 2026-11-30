@@ -26,6 +26,7 @@
   --peso-titulo: 700;
   --altura-texto: 1.5;
   --altura-titulo: 1.15;
+  --altura-icone: 1;
   --espaco-letra-titulo: -0.02em;
   --espaco-letra-rotulo: 0.01em;
 
@@ -45,6 +46,7 @@
   --espessura-linha: 1px;
   --espessura-estado: 6px;
   --foco-largura: 3px;
+  --espessura-selecao: 2px;
   --alvo-min: 3rem; /* 48px: área mínima de toque */
   --largura-pagina: 40rem;
   --icone-estado: 2.5rem;
@@ -68,7 +70,7 @@
   --cor-confere-fundo: #e8f4ee;
   --cor-nao-confere: #b4232a;
   --cor-nao-confere-fundo: #fceced;
-  --cor-duvida: #8a4f00;
+  --cor-duvida: #995700;
   --cor-duvida-fundo: #fdf2e0;
   --cor-estado-icone: #ffffff;
 
