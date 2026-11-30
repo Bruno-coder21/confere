@@ -6,7 +6,7 @@
 
 import { formatarLinha, lerBoleto, type LeituraBoleto } from "./boleto";
 import { NOME_TIPO_CHAVE, type TipoChave } from "./chave";
-import { formatarCnpj, validarCnpj, type ResultadoCnpj } from "./cnpj";
+import { formatarCnpj, normalizarCnpj, validarCnpj, type ResultadoCnpj } from "./cnpj";
 import { lerCobranca, validarLocation, type Cobranca } from "./cobranca";
 import { mascararCpf } from "./cpf";
 import { classificarEntrada } from "./entrada";
@@ -311,6 +311,8 @@ function decidirPix(entrada: EntradaVeredito, texto: string): Resultado {
       valorLido: valor,
       cnpjDoCodigo: cnpjRecebedor,
       valorInformado: entrada.informado?.valorCentavos,
+      tipoChave,
+      cnpjCobranca: cobranca?.recebedor?.cnpj,
       nomesDoTitular: consulta ? [razaoSocialSemCpf(consulta.razaoSocial), consulta.nomeFantasia].filter((n): n is string => Boolean(n)) : undefined,
     });
     const paraConsultar = [...new Set([...cnpjsParaConsultar, ...d.cnpjsParaConsultar])];
@@ -443,6 +445,10 @@ function decidirTela(o: {
   valorInformado?: number;
   /** Nomes do titular já conhecidos por documento (consulta da chave CNPJ do Pix). */
   nomesDoTitular?: string[];
+  /** Tipo da chave Pix, se houver. */
+  tipoChave?: TipoChave;
+  /** CNPJ do recebedor informado pelo servidor da cobrança (só sinal contra). */
+  cnpjCobranca?: string;
 }): DecisaoTela {
   const { quem, tela, ev } = o;
   const descrever = (nome?: string, doc?: string): string => [nome?.trim(), mostrarDocumentoTela(doc)].filter(Boolean).join(", ");
@@ -480,6 +486,12 @@ function decidirTela(o: {
   }
   if (cnpjTela && o.cnpjDoCodigo && cnpjTela !== o.cnpjDoCodigo) {
     contra.push(`O CNPJ na tela do banco (${formatarCnpj(cnpjTela)}) é diferente do CNPJ da chave do código (${formatarCnpj(o.cnpjDoCodigo)}).`);
+  }
+  if (cnpjTela && o.tipoChave === "cpf") {
+    contra.push("A chave Pix do código é um CPF, mas o seu banco mostra que quem recebe é uma empresa (CNPJ).");
+  }
+  if (cnpjTela && o.cnpjCobranca && cnpjTela !== normalizarCnpj(o.cnpjCobranca)) {
+    contra.push(`O CNPJ na tela do banco (${formatarCnpj(cnpjTela)}) é diferente do CNPJ que a cobrança informa.`);
   }
   if (cnpjTela && o.cnpjInformado && cnpjTela !== o.cnpjInformado.normalizado) {
     contra.push(`O seu banco mostra o CNPJ ${formatarCnpj(cnpjTela)}, e não o CNPJ que você informou.`);

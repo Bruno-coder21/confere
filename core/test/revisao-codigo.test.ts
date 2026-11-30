@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { montarLinha } from "../src/boleto";
 import { calcularDvCnpj, formatarCnpj } from "../src/cnpj";
 import { montarPix } from "../src/montar";
+import { sortearCpf } from "../src/cpf";
 import { lerDocumentoTela } from "../src/tela";
 import { decidir, type ConsultaCnpj } from "../src/veredito";
 
@@ -73,5 +74,35 @@ describe("achado 6: tela com razão social e pessoa conhece o nome fantasia", ()
       consultas: { [CNPJ_FARM]: farm },
     });
     expect(r.veredito).not.toBe("nao_confere");
+  });
+});
+
+describe("achado 5, casos extras", () => {
+  it("chave Pix CPF com CNPJ na tela → não confere", () => {
+    const pix = montarPix({ chave: sortearCpf(), nome: "RENATA FICTICIA", cidade: "SAO PAULO" });
+    const r = decidir({
+      quem: { nome: "Renata Fictícia", tipo: "pessoa" },
+      hoje: HOJE,
+      pix,
+      tela: { nome: "RENATA FICTICIA", documento: CNPJ_COND },
+      consultas: { [CNPJ_COND]: { razaoSocial: "RENATA FICTICIA 00011122233", situacao: "ATIVA", dataInicio: "2015-01-01" } },
+    });
+    expect(r.veredito).toBe("nao_confere");
+  });
+
+  it("Pix dinâmico: CNPJ da tela diferente do CNPJ da cobrança → não confere", () => {
+    const CNPJ_OUTRO = cnpj("ZZOUTR040001");
+    const url = "pix.example.com/qr/v2/cobv/9d36b84fc70b478fb95c12729b90ca25";
+    const pix = montarPix({ url, nome: "CONDOMINIO SOL NASCENTE", cidade: "SAO PAULO" });
+    const cobranca = {
+      calendario: { criacao: "2026-11-20T10:00:00Z", dataDeVencimento: "2026-12-10" },
+      txid: "9d36b84fc70b478fb95c12729b90ca25",
+      status: "ATIVA",
+      valor: { original: "685.00" },
+      chave: "4b7b4eb3-d426-48f1-8ecf-998bda62c0a1",
+      recebedor: { cnpj: CNPJ_OUTRO, nome: "CONDOMINIO EDIFICIO SOL NASCENTE" },
+    };
+    const r = decidir({ quem: quemCond, hoje: HOJE, pix, cobranca, tela: { nome: COND.razaoSocial, documento: CNPJ_COND }, consultas: { [CNPJ_COND]: COND } });
+    expect(r.veredito).toBe("nao_confere");
   });
 });
