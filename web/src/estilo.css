@@ -1,28 +1,9 @@
-/* Apelidos temporários: as seções ainda não lapidadas usam os nomes antigos,
-   agora ligados aos tokens de tokens.css. Saem quando todas forem lapidadas. */
-:root {
-  --fundo: var(--cor-fundo);
-  --cartao: var(--cor-superficie);
-  --texto: var(--cor-tinta);
-  --suave: var(--cor-tinta-suave);
-  --borda: var(--cor-linha);
-  --campo: var(--cor-campo);
-  --marca: var(--cor-acao);
-  --marca-texto: var(--cor-acao-texto);
-  --confere: var(--cor-confere);
-  --confere-fundo: var(--cor-confere-fundo);
-  --nao: var(--cor-nao-confere);
-  --nao-fundo: var(--cor-nao-confere-fundo);
-  --duvida: var(--cor-duvida);
-  --duvida-fundo: var(--cor-duvida-fundo);
-  --foco: var(--cor-foco);
-}
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--fundo);
-  color: var(--texto);
+  background: var(--cor-fundo);
+  color: var(--cor-tinta);
   font-family: var(--fonte-texto);
   font-size: var(--texto-md);
   line-height: var(--altura-texto);
@@ -268,26 +249,63 @@ details[open] > summary { margin-bottom: var(--esp-2); }
   color: var(--cor-tinta-suave);
 }
 .avisos li + li { margin-top: var(--esp-1); }
-.exemplos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+/* ---------- Tela 3: exemplos, placar e rodapé ---------- */
+.exemplos { list-style: none; margin: 0 0 var(--esp-4); padding: 0; display: grid; gap: var(--esp-2); }
 .exemplo {
   width: 100%;
-  text-align: left;
+  min-height: var(--alvo-min);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--borda);
-  background: var(--campo);
-  color: var(--texto);
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  text-align: left;
+  border: var(--espessura-linha) solid var(--cor-linha);
+  border-radius: var(--canto);
+  background: var(--cor-superficie);
+  color: var(--cor-tinta);
+  font-size: var(--texto-md);
+  line-height: var(--altura-texto);
 }
-.selo { align-self: flex-start; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-.selo.v-confere { background: var(--confere-fundo); color: var(--confere); }
-.selo.v-nao-confere { background: var(--nao-fundo); color: var(--nao); }
-.selo.v-nao-consegui { background: var(--duvida-fundo); color: var(--duvida); }
-.tabela-placar { width: 100%; border-collapse: collapse; }
-.tabela-placar td { padding: 8px 0; border-top: 1px solid var(--borda); }
-.tabela-placar tfoot td { font-weight: 800; }
-.numero { text-align: right; white-space: nowrap; padding-left: 12px; font-variant-numeric: tabular-nums; }
-.rodape { color: var(--suave); font-size: 0.88rem; padding: 8px 0 32px; }
-.rodape a { color: var(--marca); }
+.exemplo:hover { border-color: var(--cor-borda-campo); background: var(--cor-fundo); }
+/* Selo do veredito esperado: cor + ícone + palavra, como no resultado. */
+.selo {
+  --estado: var(--cor-duvida);
+  --estado-fundo: var(--cor-duvida-fundo);
+  --estado-icone: var(--icone-duvida);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: var(--esp-1) var(--esp-2);
+  border-radius: var(--canto-sm);
+  background: var(--estado-fundo);
+  color: var(--estado);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-titulo);
+  line-height: var(--altura-titulo);
+}
+.selo::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  -webkit-mask: var(--estado-icone) center / contain no-repeat;
+  mask: var(--estado-icone) center / contain no-repeat;
+}
+.selo.v-confere { --estado: var(--cor-confere); --estado-fundo: var(--cor-confere-fundo); --estado-icone: var(--icone-confere); }
+.selo.v-nao-confere { --estado: var(--cor-nao-confere); --estado-fundo: var(--cor-nao-confere-fundo); --estado-icone: var(--icone-nao-confere); }
+.tabela-placar { width: 100%; border-collapse: collapse; font-size: var(--texto-md); }
+.tabela-placar td { padding: var(--esp-3) 0; border-top: var(--espessura-linha) solid var(--cor-linha); color: var(--cor-tinta); }
+.tabela-placar tfoot td { border-top-color: var(--cor-tinta); font-weight: var(--peso-titulo); }
+.numero { padding-left: var(--esp-3); text-align: right; white-space: nowrap; font-family: var(--fonte-dados); font-weight: var(--peso-medio); }
+.rodape {
+  margin-top: var(--esp-6);
+  padding: var(--esp-4) 0 var(--esp-8);
+  border-top: var(--espessura-linha) solid var(--cor-linha);
+  font-size: var(--texto-sm);
+  line-height: var(--altura-texto);
+  color: var(--cor-tinta-suave);
+}
+.rodape p { margin: 0 0 var(--esp-2); }
+.rodape b { color: var(--cor-tinta); }
+.rodape a { color: var(--cor-tinta); font-weight: var(--peso-forte); text-decoration: underline; text-underline-offset: var(--sublinhado-afastamento); }

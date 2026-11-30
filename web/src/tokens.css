@@ -48,6 +48,7 @@
   --alvo-min: 3rem; /* 48px: área mínima de toque */
   --largura-pagina: 40rem;
   --icone-estado: 2.5rem;
+  --sublinhado-afastamento: 0.2em;
 
   /* Cores: superfícies e texto */
   --cor-fundo: #f5f7f9;
