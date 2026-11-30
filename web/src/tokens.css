@@ -1,0 +1,119 @@
+/*
+ * Design system do Confere: direção "Extrato" (precisão).
+ * Regras em web/DESIGN.md. Componentes usam só estas variáveis.
+ * Fontes: Inter (texto) e IBM Plex Mono (dados lidos), código aberto, embutidas no site.
+ */
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+
+:root {
+  /* Tipografia */
+  --fonte-texto: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fonte-dados: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --texto-xs: 0.8125rem;  /* 13px: selos dos exemplos e notas curtas */
+  --texto-sm: 0.9375rem;  /* 15px: rótulos e notas */
+  --texto-md: 1.0625rem;  /* 17px: texto corrido (mínimo para ler) */
+  --texto-lg: 1.25rem;    /* 20px: títulos de seção */
+  --texto-xl: 1.75rem;    /* 28px: veredito */
+  --texto-2xl: 2.125rem;  /* 34px: nome do produto */
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-forte: 600;
+  --peso-titulo: 700;
+  --altura-texto: 1.5;
+  --altura-titulo: 1.15;
+  --espaco-letra-titulo: -0.02em;
+  --espaco-letra-rotulo: 0.01em;
+
+  /* Espaçamento (base 4px) */
+  --esp-1: 0.25rem;
+  --esp-2: 0.5rem;
+  --esp-3: 0.75rem;
+  --esp-4: 1rem;
+  --esp-5: 1.25rem;
+  --esp-6: 1.5rem;
+  --esp-8: 2rem;
+  --esp-12: 3rem;
+
+  /* Cantos, bordas, alvos */
+  --canto-sm: 4px;
+  --canto: 6px;
+  --espessura-linha: 1px;
+  --espessura-estado: 6px;
+  --foco-largura: 3px;
+  --alvo-min: 3rem; /* 48px: área mínima de toque */
+  --largura-pagina: 40rem;
+  --icone-estado: 2.5rem;
+
+  /* Cores: superfícies e texto */
+  --cor-fundo: #f5f7f9;
+  --cor-superficie: #ffffff;
+  --cor-campo: #ffffff;
+  --cor-tinta: #0b1f33;
+  --cor-tinta-suave: #4a5a6b;
+  --cor-linha: #e1e6ec;
+  --cor-linha-forte: #b9c3ce;
+  --cor-acao: #0b1f33;
+  --cor-acao-texto: #ffffff;
+  --cor-foco: #1d5fd1;
+
+  /* Cores: os três vereditos (cor + ícone + palavra, nunca só cor) */
+  --cor-confere: #0e6b43;
+  --cor-confere-fundo: #e8f4ee;
+  --cor-nao-confere: #b4232a;
+  --cor-nao-confere-fundo: #fceced;
+  --cor-duvida: #8a4f00;
+  --cor-duvida-fundo: #fdf2e0;
+  --cor-estado-icone: #ffffff;
+
+  /* Ícones dos vereditos (desenho do traço; a cor vem de --cor-estado-icone) */
+  --icone-confere: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5L19.5 7'/%3E%3C/svg%3E");
+  --icone-nao-confere: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+  --icone-duvida: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M9.2 9.2a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1.1-1.3 2v.7'/%3E%3Ccircle cx='12' cy='18.4' r='.7' fill='%23000'/%3E%3C/svg%3E");
+}
+
+/* Modo escuro: mesmas funções, valores próprios (contraste AA conferido). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cor-fundo: #0d141b;
+    --cor-superficie: #131c25;
+    --cor-campo: #0f1720;
+    --cor-tinta: #e7edf3;
+    --cor-tinta-suave: #a3b2c1;
+    --cor-linha: #24313d;
+    --cor-linha-forte: #3d4d5c;
+    --cor-acao: #e7edf3;
+    --cor-acao-texto: #0b1f33;
+    --cor-foco: #7fb0ff;
+    --cor-confere: #5cc995;
+    --cor-confere-fundo: #12291f;
+    --cor-nao-confere: #f2837f;
+    --cor-nao-confere-fundo: #33191a;
+    --cor-duvida: #f0b65a;
+    --cor-duvida-fundo: #30240f;
+    --cor-estado-icone: #0b1f33;
+  }
+}
+:root[data-theme="dark"] {
+  --cor-fundo: #0d141b;
+  --cor-superficie: #131c25;
+  --cor-campo: #0f1720;
+  --cor-tinta: #e7edf3;
+  --cor-tinta-suave: #a3b2c1;
+  --cor-linha: #24313d;
+  --cor-linha-forte: #3d4d5c;
+  --cor-acao: #e7edf3;
+  --cor-acao-texto: #0b1f33;
+  --cor-foco: #7fb0ff;
+  --cor-confere: #5cc995;
+  --cor-confere-fundo: #12291f;
+  --cor-nao-confere: #f2837f;
+  --cor-nao-confere-fundo: #33191a;
+  --cor-duvida: #f0b65a;
+  --cor-duvida-fundo: #30240f;
+  --cor-estado-icone: #0b1f33;
+}

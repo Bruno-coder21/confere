@@ -1,55 +1,21 @@
+/* Apelidos temporários: as seções ainda não lapidadas usam os nomes antigos,
+   agora ligados aos tokens de tokens.css. Saem quando todas forem lapidadas. */
 :root {
-  --fundo: #f6f5f1;
-  --cartao: #ffffff;
-  --texto: #1d2321;
-  --suave: #5b6662;
-  --borda: #d9ddd9;
-  --campo: #ffffff;
-  --marca: #1f6f50;
-  --marca-texto: #ffffff;
-  --confere: #1f6f50;
-  --confere-fundo: #e6f2ec;
-  --nao: #a32929;
-  --nao-fundo: #f9e8e6;
-  --duvida: #8a5a00;
-  --duvida-fundo: #fbf0d9;
-  --foco: #2b6cb0;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --fundo: #121614;
-    --cartao: #1b211e;
-    --texto: #e8ece9;
-    --suave: #a3ada8;
-    --borda: #333c38;
-    --campo: #141917;
-    --marca: #4fb38a;
-    --marca-texto: #0d1411;
-    --confere: #6fd0a5;
-    --confere-fundo: #16302a;
-    --nao: #f08a80;
-    --nao-fundo: #3a1c1a;
-    --duvida: #f0c062;
-    --duvida-fundo: #3a2f14;
-    --foco: #7fb2f0;
-  }
-}
-:root[data-theme="dark"] {
-  --fundo: #121614;
-  --cartao: #1b211e;
-  --texto: #e8ece9;
-  --suave: #a3ada8;
-  --borda: #333c38;
-  --campo: #141917;
-  --marca: #4fb38a;
-  --marca-texto: #0d1411;
-  --confere: #6fd0a5;
-  --confere-fundo: #16302a;
-  --nao: #f08a80;
-  --nao-fundo: #3a1c1a;
-  --duvida: #f0c062;
-  --duvida-fundo: #3a2f14;
-  --foco: #7fb2f0;
+  --fundo: var(--cor-fundo);
+  --cartao: var(--cor-superficie);
+  --texto: var(--cor-tinta);
+  --suave: var(--cor-tinta-suave);
+  --borda: var(--cor-linha);
+  --campo: var(--cor-campo);
+  --marca: var(--cor-acao);
+  --marca-texto: var(--cor-acao-texto);
+  --confere: var(--cor-confere);
+  --confere-fundo: var(--cor-confere-fundo);
+  --nao: var(--cor-nao-confere);
+  --nao-fundo: var(--cor-nao-confere-fundo);
+  --duvida: var(--cor-duvida);
+  --duvida-fundo: var(--cor-duvida-fundo);
+  --foco: var(--cor-foco);
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -57,7 +23,9 @@ body {
   margin: 0;
   background: var(--fundo);
   color: var(--texto);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--fonte-texto);
+  font-size: var(--texto-md);
+  line-height: var(--altura-texto);
 }
 .pagina { max-width: 640px; margin: 0 auto; padding: 16px; }
 .topo h1 { margin: 8px 0 0; font-size: 2rem; color: var(--marca); letter-spacing: -0.02em; }
@@ -124,22 +92,113 @@ summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
   font-weight: 600;
 }
 .privacidade { color: var(--suave); font-size: 0.85rem; margin: 12px 0 0; }
-.resultado { border-width: 2px; scroll-margin-top: 12px; }
-.resultado.v-confere { border-color: var(--confere); background: var(--confere-fundo); }
-.resultado.v-nao-confere { border-color: var(--nao); background: var(--nao-fundo); }
-.resultado.v-nao-consegui { border-color: var(--duvida); background: var(--duvida-fundo); }
-.veredito { font-size: 1.8rem; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.01em; }
-.v-confere .veredito { color: var(--confere); }
-.v-nao-confere .veredito { color: var(--nao); }
-.v-nao-consegui .veredito { color: var(--duvida); }
-.motivos { margin: 0 0 12px; padding-left: 20px; }
-.motivos li { margin-bottom: 4px; }
-.orientacao { font-weight: 700; margin: 0 0 12px; }
-.evidencias { margin: 0; }
-.evidencias > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; padding: 6px 0; border-top: 1px solid var(--borda); }
-.evidencias dt { color: var(--suave); font-size: 0.88rem; }
-.evidencias dd { margin: 0; font-size: 0.92rem; overflow-wrap: anywhere; }
-.avisos { margin: 12px 0 0; padding-left: 20px; color: var(--suave); font-size: 0.88rem; }
+/* ---------- Tela 1: resultado ---------- */
+.resultado {
+  --estado: var(--cor-duvida);
+  --estado-fundo: var(--cor-duvida-fundo);
+  --estado-icone: var(--icone-duvida);
+  background: var(--cor-superficie);
+  border: var(--espessura-linha) solid var(--cor-linha);
+  border-left: var(--espessura-estado) solid var(--estado);
+  border-radius: var(--canto);
+  padding: var(--esp-5) var(--esp-4) var(--esp-4);
+  scroll-margin-top: var(--esp-3);
+}
+.resultado.v-confere { --estado: var(--cor-confere); --estado-fundo: var(--cor-confere-fundo); --estado-icone: var(--icone-confere); }
+.resultado.v-nao-confere { --estado: var(--cor-nao-confere); --estado-fundo: var(--cor-nao-confere-fundo); --estado-icone: var(--icone-nao-confere); }
+.veredito {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--icone-estado);
+  margin: 0;
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-titulo);
+  line-height: var(--altura-titulo);
+  letter-spacing: var(--espaco-letra-titulo);
+  color: var(--estado);
+  text-wrap: balance;
+}
+.veredito::before {
+  content: "";
+  flex: none;
+  width: var(--icone-estado);
+  height: var(--icone-estado);
+  border-radius: var(--canto);
+  background: var(--estado);
+}
+.veredito::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--icone-estado);
+  height: var(--icone-estado);
+  transform: translateY(-50%);
+  background: var(--cor-estado-icone);
+  -webkit-mask: var(--estado-icone) center / 60% no-repeat;
+  mask: var(--estado-icone) center / 60% no-repeat;
+}
+.motivos { list-style: none; margin: var(--esp-4) 0 0; padding: 0; }
+.motivos li { font-size: var(--texto-md); line-height: var(--altura-texto); color: var(--cor-tinta); }
+.motivos li + li { margin-top: var(--esp-2); }
+.orientacao {
+  margin: var(--esp-4) 0 0;
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--canto);
+  background: var(--estado-fundo);
+  font-size: var(--texto-md);
+  font-weight: var(--peso-forte);
+  line-height: var(--altura-texto);
+  color: var(--cor-tinta);
+}
+.resultado h3 {
+  margin: var(--esp-6) 0 var(--esp-2);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-forte);
+  letter-spacing: var(--espaco-letra-rotulo);
+  color: var(--cor-tinta-suave);
+}
+.evidencias { margin: 0; border-top: var(--espessura-linha) solid var(--cor-linha); }
+.evidencias > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--esp-3);
+  padding: var(--esp-3) 0;
+  border-bottom: var(--espessura-linha) solid var(--cor-linha);
+}
+.evidencias dt { font-size: var(--texto-sm); line-height: var(--altura-texto); color: var(--cor-tinta-suave); }
+.evidencias dd { margin: 0; font-size: var(--texto-sm); font-weight: var(--peso-medio); line-height: var(--altura-texto); color: var(--cor-tinta); overflow-wrap: anywhere; }
+/* Celular: rótulo em cima, valor embaixo (duas colunas quebram demais). */
+@media (max-width: 36rem) {
+  .evidencias > div { grid-template-columns: minmax(0, 1fr); gap: var(--esp-1); }
+  .evidencias dd { font-size: var(--texto-md); }
+}
+/* Dados lidos do código: fonte de máquina (DESIGN.md, regra 4). */
+.evidencias [data-rotulo="Linha digitada"] dd,
+.evidencias [data-rotulo="Valor"] dd,
+.evidencias [data-rotulo="Vencimento"] dd,
+.evidencias [data-rotulo="Chave Pix"] dd,
+.evidencias [data-rotulo="CNPJ informado"] dd,
+.evidencias [data-rotulo="Verificação do código"] dd,
+.evidencias [data-rotulo="Endereço do conteúdo"] dd,
+.evidencias [data-rotulo="Endereço da recorrência"] dd,
+.evidencias [data-rotulo="Vencimento da cobrança"] dd,
+.evidencias [data-rotulo="CNPJ do recebedor na cobrança"] dd,
+.evidencias [data-rotulo="Tela do seu banco: valor"] dd {
+  font-family: var(--fonte-dados);
+  font-weight: var(--peso-normal);
+}
+.avisos {
+  list-style: none;
+  margin: var(--esp-4) 0 0;
+  padding: 0;
+  font-size: var(--texto-sm);
+  line-height: var(--altura-texto);
+  color: var(--cor-tinta-suave);
+}
+.avisos li + li { margin-top: var(--esp-1); }
 .exemplos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .exemplo {
   width: 100%;

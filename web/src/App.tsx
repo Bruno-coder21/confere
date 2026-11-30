@@ -356,7 +356,7 @@ function CartaoResultado({ saida, simulado }: { saida: { resultado: Resultado; a
       <h3>O que foi lido e comparado</h3>
       <dl className="evidencias">
         {resultado.evidencias.map((ev, i) => (
-          <div key={`${ev.rotulo}-${i}`}>
+          <div key={`${ev.rotulo}-${i}`} data-rotulo={ev.rotulo}>
             <dt>{ev.rotulo}</dt>
             <dd>{ev.valor}</dd>
           </div>
