@@ -1,0 +1,9 @@
+{
+  // Worker do Confere: só serve o site estático (embutido em worker/site.json).
+  // Sem banco, sem segredo, sem rota de API.
+  "name": "confere",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": false }
+}

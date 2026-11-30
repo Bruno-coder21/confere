@@ -20,8 +20,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Checagem rápida (tipos, testes, placar)
-        run: npm run build && npm test && npm run placar
+      - name: Checagem rápida (tipos, testes, placar, site)
+        run: npm run build && npm test && npm run placar && npm run build:web
       - name: Resumo (modo observar, não falha)
         if: always()
         env:

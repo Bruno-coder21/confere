@@ -3,3 +3,7 @@ privado/
 node_modules/
 .claude/verify.log
 .claude/.verify-blocks-*
+dist/
+.wrangler/
+web/capturas/
+worker/site.json

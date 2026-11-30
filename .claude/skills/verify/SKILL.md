@@ -5,7 +5,7 @@ description: Verifica o Confere antes de cada commit — tipos, testes (inclusiv
 
 # Verificar o Confere
 
-Rode antes de cada commit. Hoje só existe o núcleo (`core/`) e o conjunto sintético (`casos/`); ainda não há `web/` nem `worker/`.
+Rode antes de cada commit. Partes: núcleo (`core/`), conjunto sintético (`casos/`), site (`web/`) e o Worker que só serve o site (`worker/`).
 
 ## Regras
 - **Só dados sintéticos.** Nunca leia, rode nem cite `privado/`. Os dados reais ficam no terminal do Bruno.
@@ -22,8 +22,10 @@ Rode antes de cada commit. Hoje só existe o núcleo (`core/`) e o conjunto sint
 8. Confira os itens do `REVIEW.md` cujo gatilho aparece no diff.
 9. Rode `date`. Nenhum commit depois de 30/11/2026 às 23h59 (Brasília).
 
-## Quando houver `web/`
-Suba com `npm run dev` (a confirmar) e percorra cada fluxo de `docs/FEATURES.md` no navegador, com os botões de exemplo sintéticos. Capture a tela do resultado de cada fluxo.
+## Site (`web/`)
+- `npm run build:web` e depois `npm run e2e`: abre o site no navegador (Playwright já instalado), clica em todos os exemplos, compara com o gabarito, roda o placar (40/40), testa uma entrada digitada e grava capturas de tela em `web/capturas/` (fora do git).
+- Depois de publicar: `URL=https://confere.bruno-85a.workers.dev/ npm run e2e`.
+- Percorra os fluxos de `docs/FEATURES.md` que o e2e não cobre e anexe as capturas como evidência.
 
 ## Evidência a entregar
 - Os comandos rodados e o resultado de cada um (contagem de testes, linha do placar, resumo do `conferir`).

@@ -1,6 +1,8 @@
 # Funcionalidades do Confere
 
-> **Rascunho para o Bruno revisar** (30/11/2026). Hoje só existe o núcleo (`core/`): os fluxos abaixo rodam por `decidir()` em `core/src/veredito.ts`, pelos testes e pelo `npm run conferir`. A tela (`web/`) ainda não está no repositório; quando estiver, cada fluxo ganha o caminho na interface.
+> **Rascunho para o Bruno revisar** (30/11/2026). Os fluxos rodam por `decidir()` em `core/src/veredito.ts`, no navegador. Site: https://confere.bruno-85a.workers.dev (uma página só).
+
+**Caminho na tela:** "1. Quem você pretende pagar?" (nome, empresa ou pessoa) → "2. O que você recebeu para pagar?" (aba "Pix copia e cola" ou "Linha do boleto"; "Sabe mais alguma coisa?" abre CNPJ, valor, vencimento e banco) → "3. O que a tela do seu banco mostra?" (opcional) → botão **Conferir** → cartão do resultado (veredito, motivos, orientação, "O que foi lido e comparado"). Abaixo: "Testar com um exemplo" (4 com a tela do banco, 8 em destaque, "Ver todos os 36 exemplos") e "Placar" (botão "Rodar os 40 casos agora"). Na demo, CNPJ fora dos exemplos e conteúdo de Pix dinâmico ficam "indisponíveis", com aviso no cartão.
 
 Todo resultado traz: veredito (confere, não confere ou não consegui confirmar), motivos, evidência do que foi lido e comparado, e orientação. Nunca usa "seguro" nem "pode pagar".
 
@@ -29,7 +31,7 @@ Todo resultado traz: veredito (confere, não confere ou não consegui confirmar)
 - **Exemplos sintéticos:** `core/test/tela.test.ts`. Ainda não há casos com tela em `casos/`.
 
 ## 4. Placar do conjunto sintético
-- **Caminho:** `npm run placar`.
+- **Caminho:** seção "Placar" do site, ou `npm run placar`.
 - **Esperado:** acerto por categoria e `Total: 40/40`, com o aviso de que o conjunto é sintético e foi criado pelo time.
 
 ## 5. Conferir dados reais localmente (só o Bruno)

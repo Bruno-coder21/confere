@@ -16,11 +16,15 @@ Node 22. Testados na etapa 2 (26/11/2026).
 - Regerar os casos: `npm run gerar-casos` (só antes de o gabarito fechar)
 - Atualizar a lista de bancos do BC: `npm run atualizar-bancos`
 - Ler Pix e boletos reais, sem rede: `npm run conferir -- privado/reais.txt` (o Bruno roda no terminal dele). Responde a toda linha; sai com código 1 se nada foi lido ou se alguma linha não foi reconhecida.
-- Rodar local: `npm run dev` (a confirmar na etapa 3)
-- Publicar: Cloudflare Workers (a confirmar; só com o ok do Bruno)
+- Rodar local: `npm run dev` (site em http://localhost:5173). Tipos do site: `npm run build` já inclui `web/`.
+- Site: `npm run build:web` (gera `web/dist`); teste no navegador: `npm run e2e` (local) ou `URL=https://confere.bruno-85a.workers.dev/ npm run e2e` (publicado).
+- Publicar: `npm run deploy` (gera o site, empacota em `worker/site.json` e roda `wrangler deploy`). Precisa de `CLOUDFLARE_API_TOKEN`; na nuvem, o token é segredo de rede do ambiente "confere" (use um valor falso na variável). Só com o ok do Bruno. Publicado em 30/11/2026: https://confere.bruno-85a.workers.dev
+- O Worker serve os arquivos embutidos no código (não usa o upload de assets da Cloudflare, que falha atrás do proxy da nuvem).
+- Depois de 30/11/2026 23h59 e até a final (12/12): código congelado, nenhum commit e nenhuma publicação nova (regulamento 8.4).
 
 ## Stack e decisões
-- TypeScript em tudo: `core/` (núcleo puro), `casos/` (conjunto sintético), `web/` (React + Vite), `worker/` (Cloudflare Worker).
+- TypeScript em tudo: `core/` (núcleo puro), `casos/` (conjunto sintético), `web/` (React + Vite), `worker/` (Cloudflare Worker que só serve o site, com cabeçalhos de segurança).
+- Na demo, a consulta de CNPJ real está desligada (decisão do Bruno, 30/11/2026): CNPJ fora dos exemplos vira "indisponivel" e dá "não consegui confirmar".
 - O veredito é determinístico e sai só do `core/`. A IA nunca decide; ela só transforma imagem em campos.
 - Nada pessoal fica no servidor. Sem banco de dados e sem login; o registro fica no aparelho.
 - Três estados, nunca a palavra "seguro". "Confere" só quando tudo bate; na dúvida, "não consegui confirmar".
